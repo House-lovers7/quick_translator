@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quick Translator 設定</title>
+  <style>
+    body {
+      font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: #1c1e24;
+      background: #f7f7f9;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    h1 { font-size: 20px; }
+    h2 { font-size: 15px; margin-top: 28px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+    section { margin-top: 12px; }
+    label { display: block; margin: 8px 0; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      height: 90px;
+      font: 13px/1.6 ui-monospace, Menlo, monospace;
+      padding: 8px;
+    }
+    select, button { font-size: 14px; padding: 4px 10px; }
+    button { cursor: pointer; }
+    .pack {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+    }
+    .pack .name { width: 140px; }
+    .pack .state { color: #666; font-size: 13px; min-width: 180px; }
+    .pack progress { width: 140px; }
+    .note { color: #666; font-size: 12px; }
+    #saved { color: #0a7d38; font-size: 13px; visibility: hidden; }
+  </style>
+</head>
+<body>
+  <h1>Quick Translator 設定</h1>
+  <p class="note">
+    翻訳は Chrome 内蔵の Translator API でローカル実行されます。選択したテキストが外部に送信されることはありません。
+  </p>
+
+  <h2>基本</h2>
+  <section>
+    <label>
+      <input type="checkbox" id="enabled" />
+      選択時の自動翻訳を有効にする
+    </label>
+    <label>
+      翻訳先言語:
+      <select id="targetLang">
+        <option value="ja">日本語</option>
+        <option value="en">英語</option>
+      </select>
+    </label>
+  </section>
+
+  <h2>言語パック（事前ダウンロード）</h2>
+  <section>
+    <p class="note">
+      初回の翻訳を待たせないよう、よく使う言語ペアのパックを先に落としておけます。ダウンロードは1回だけで、以後はオフラインでも動きます。
+    </p>
+    <div id="packs"></div>
+  </section>
+
+  <h2>無効にするサイト</h2>
+  <section>
+    <p class="note">1行に1ドメイン（例: <code>docs.google.com</code>）。サブドメインも含めて無効になります。</p>
+    <textarea id="disabledSites" placeholder="example.com"></textarea>
+    <p><button id="save">保存</button> <span id="saved">保存しました</span></p>
+  </section>
+
+  <script src="options.js"></script>
+</body>
+</html>
