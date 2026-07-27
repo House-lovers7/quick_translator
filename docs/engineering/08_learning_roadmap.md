@@ -6,9 +6,9 @@
 
 ## Day 1: 起動と全体像
 
-1. install候補: install command未検出
-2. 最初の実行/検査: `検証command未検出`
-3. `src` を読み、中核実装。詳細は配下moduleを参照の境界を確認
+1. install: `chrome://extensions` でunpacked load
+2. 最初の実行/検査: `npm run validate`
+3. `manifest.json` → `src/content/content.js` → `translator.js` / `tooltip.js` の順に読む
 
 
 ## Day 2–3: 主要契約
@@ -20,7 +20,7 @@
 
 ## 最初の変更前
 
-- 変更対象に最も近いtest: test未検出。先にcharacterization testを検討
+- 変更対象に最も近いtest: `tests/*.test.mjs`
 - 既存ADR/docs: `README.md`
 - runtime: runtime構成未検出
 - `07_traceability.md` の未確認事項をcloseまたはrisk acceptしてから変更する。

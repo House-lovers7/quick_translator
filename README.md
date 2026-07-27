@@ -9,14 +9,14 @@
 ## 要件
 
 - Chrome 138 以降（デスクトップ版）。モバイル不可
-- 初回のみ言語パックのダウンロードが必要（オプションページから事前DL推奨）
+- 初回のみ言語判定モデルと言語パックのダウンロードが必要（オプションページから事前DL推奨）
 
 ## インストール
 
 1. `chrome://extensions` を開く
 2. 右上の「デベロッパーモード」を ON
 3. 「パッケージ化されていない拡張機能を読み込む」→ このディレクトリを選択
-4. 自動で開く設定ページで「英語 → 日本語」等の言語パックをダウンロード
+4. 自動で開く設定ページで「言語判定モデル」と「英語 → 日本語」等の言語パックをダウンロード
 
 ## 使い方
 
@@ -38,6 +38,23 @@ src/options/             設定 + 言語パック事前DL
 src/background.js        インストール時デフォルト設定のみ
 ```
 
+## 開発・検証
+
+```bash
+npm test            # Node単体・統合テスト
+npm run validate    # manifest、参照ファイル、権限、構文、テスト
+npm run build       # 検証後に dist/quick-translator-<version>.zip を生成
+npm run e2e         # Chrome for Testingでモデル準備から実翻訳まで確認
+```
+
+`npm run e2e` は `CHROME_FOR_TESTING_PATH`、またはPlaywrightキャッシュ内のChrome for Testingを使用します。Chrome 137以降の通常版ChromeもCDP pipe経由でunpacked拡張を読み込み、fresh一時プロファイルで言語判定モデルと `en→ja` 言語パックを準備してから実翻訳を検証します。
+
+```bash
+CHROME_FOR_TESTING_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run e2e:headful
+```
+
+モデル取得が完了しない環境ではタイムアウトまたはエラーとして失敗し、0%表示やmock成功を実翻訳成功とは判定しません。
+
 ## レイテンシ設計
 
 1. ページロード時（idle）に DL 済みペアの Translator インスタンスを事前生成（`create()` のコストを選択時に払わない）
@@ -58,10 +75,10 @@ src/background.js        インストール時デフォルト設定のみ
 - [Start here](./docs/engineering/README.md)
 - [Architecture / system diagram](./docs/engineering/02_architecture.md)
 - [API](./docs/engineering/04_api.md) / [Data model](./docs/engineering/05_data_model.md) / [Screens](./docs/engineering/06_screen_design.md)
-- Detected check: manifest script未検出
-- Snapshot: API 0 / entity 0 / screen 0 / test files 0
-- Data sources: persistent schema未検出
-- Handoff gaps: 3 P0/P1 items — [details](./docs/engineering/00_one_pager.md#引継ぎ時の未解決ギャップ)
+- Detected check: `npm run validate` / `npm run build` / `npm run e2e`
+- Snapshot: Chrome拡張（Manifest V3）/ options + content tooltip / test files 4
+- Data sources: `chrome.storage.sync`（設定のみ）
+- Boundary evidence: 通常版Chrome 150のfresh一時プロファイルでモデル取得・実訳文表示を確認済み — [details](./docs/engineering/00_one_pager.md#境界検証結果)
 
 > Generated from the current checkout. Existing ADR/schema/runbook remains authoritative; production state is not asserted.
 <!-- END GENERATED ENGINEERING HANDBOOK -->

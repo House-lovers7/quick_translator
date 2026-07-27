@@ -6,21 +6,21 @@
 
 ## 60分で把握する
 
-1. コンセプト: quick_translator は `active_project` として存在するが、目的・owner・実行対象は現在のcheckoutから確認できない。ディレクトリ名から用途を推測しない。
-2. classification: `active_project` / stack: runtime未特定
-3. install: install command未検出
-4. run/check: manifest script未検出
-5. entrypoint: entrypoint未検出
+1. コンセプト: 選択テキストをChrome内蔵AIでローカル翻訳するManifest V3拡張。
+2. classification: Chrome extension / JavaScript / Chrome 138+
+3. install: `chrome://extensions` からunpacked load、または提出ZIPをChrome Web Storeへアップロード
+4. run/check: `npm run validate` / `npm run build` / `npm run e2e`
+5. entrypoint: `manifest.json`、`src/content/content.js`、`src/options/options.html`
 
 ## 実装スナップショット
 
 | 項目 | 現在値 | 最初に読むpath |
 |---|---:|---|
-| package/component | 1 | `src` |
-| API | 0 | 未検出 |
+| package/component | 3 | `src/content`, `src/options`, `src/background.js` |
+| API | 3 | Translator / LanguageDetector / chrome.storage |
 | entity | 0 | 未検出 |
-| screen/entry UI | 0 | 未検出 |
-| test files | 0 | 未検出 |
+| screen/entry UI | 2 | options / tooltip |
+| test files | 4 | `tests/*.test.mjs` |
 
 ## 最初に確認する既存の正典候補
 
@@ -28,14 +28,11 @@
 
 既存ADR、OpenAPI、schema、運用runbookがある場合は、下記generated docsより先に読む。
 
-## 引継ぎblocking / partial
+## 境界検証
 
-| Priority | Requirement | 状態・理由 | Evidence |
+| Status | Requirement | 状態・理由 | Evidence |
 |---|---|---|---|
-| P1 | `entrypoints` | missing: 実行entrypointを特定できない。資料/資産なら「実行物なし」の明記が必要。 | `docs/engineering/README.md` |
-| P1 | `major_modules_and_packages` | partial: package/moduleはあるが、責務、依存方向、公開境界、影響範囲が不足。 | `.claude/` |
-| P1 | `startup_and_verification_commands` | missing: 起動・検証commandを静的証拠から特定できず、生成文書にも実行可能な手順がない。 | `docs/engineering/README.md` |
-| P2 | `infrastructure_services_and_environment_names` | missing: runtime/service構成と環境変数名を特定できない。local/資料のみでも明示が必要。 | `docs/engineering/02_architecture.md` |
+| Resolved | `live_translation_boundary` | 通常版Chrome 150のfresh一時プロファイルでLanguageDetectorの0→100%進捗と実訳文表示を確認済み。 | `npm run e2e:headful` / `00_one_pager.md` |
 
 ## 読む順番
 

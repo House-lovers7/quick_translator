@@ -6,25 +6,25 @@
 
 ## コンセプト
 
-quick_translator は `active_project` として存在するが、目的・owner・実行対象は現在のcheckoutから確認できない。ディレクトリ名から用途を推測しない。
+Webページ上の選択テキストをChrome内蔵Translator APIで端末内翻訳し、選択位置へツールチップ表示するChrome拡張。
 
 ## 誰の何を解くか
 
-- 対象領域: active_project
-- 想定利用者: 未確認（source request / owner未配置）
-- 価値仮説: 未確認。実装または元要求が入るまで価値仮説を確定しない。
+- 対象領域: Chromeデスクトップで外国語ページを読む利用者
+- 想定利用者: 選択操作だけで日本語訳を得たいユーザー
+- 価値仮説: 外部送信やAPIキーなしで、閲覧フローを中断せず訳文を確認できる。
 
 ## 現在地
 
 | 項目 | 観測結果 |
 |---|---|
-| 技術スタック | manifestから未特定 |
-| API | 0 endpoint signal |
+| 技術スタック | Manifest V3 / JavaScript / Chrome built-in AI |
+| API | Translator / LanguageDetector / chrome.storage |
 | データモデル | 0 unique entity signal |
-| 画面 | 0 route/screen signal |
-| 実行基盤 | 構成ファイル未検出 |
-| package / module | 1 component signal |
-| tests | 0 file signal |
+| 画面 | options / closed Shadow DOM tooltip |
+| 実行基盤 | Chrome 138+ desktop |
+| package / module | content / options / service worker |
+| tests | Node test 10件 + Chrome for Testing E2E |
 
 ## ソースマップ
 
@@ -36,22 +36,23 @@ quick_translator は `active_project` として存在するが、目的・owner�
 
 | 目的 | Command |
 |---|---|
-| 未検出 | READMEまたはCIから確認 |
+| 単体・統合 | `npm test` |
+| 静的検証 | `npm run validate` |
+| 提出ZIP生成 | `npm run build` |
+| Chrome境界 | `npm run e2e` |
 
 ## 変更箇所の入口
 
 | 変更対象 | 最初に読むpath | 同時に確認するもの |
 |---|---|---|
-| 実装入口未検出 | `README.md` | manifestと実装構造を確認 |
+| 選択・翻訳フロー | `src/content/content.js` | `translator.js`, `tooltip.js` |
+| 初回モデル準備 | `src/options/options.js` | Chrome built-in AI公式仕様 |
 
-## 引継ぎ時の未解決ギャップ
+## 境界検証結果
 
-| Priority | Requirement | 状態・理由 | Evidence |
+| Status | Requirement | 状態・理由 | Evidence |
 |---|---|---|---|
-| P1 | `entrypoints` | missing: 実行entrypointを特定できない。資料/資産なら「実行物なし」の明記が必要。 | `docs/engineering/README.md` |
-| P1 | `major_modules_and_packages` | partial: package/moduleはあるが、責務、依存方向、公開境界、影響範囲が不足。 | `.claude/` |
-| P1 | `startup_and_verification_commands` | missing: 起動・検証commandを静的証拠から特定できず、生成文書にも実行可能な手順がない。 | `docs/engineering/README.md` |
-| P2 | `infrastructure_services_and_environment_names` | missing: runtime/service構成と環境変数名を特定できない。local/資料のみでも明示が必要。 | `docs/engineering/02_architecture.md` |
+| Resolved | `live_translation_boundary` | 2026-07-21、通常版Chrome 150のfresh一時プロファイルでLanguageDetectorが`downloadable`から`available`へ遷移（進捗0→100%）。`en→ja`モデル準備後、実訳文表示まで確認。 | `CHROME_FOR_TESTING_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run e2e:headful` |
 
 ## スコープ境界
 

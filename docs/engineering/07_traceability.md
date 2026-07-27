@@ -10,10 +10,16 @@
 |---|---|---|
 | package/source | `src` | 静的確認済み |
 | existing docs | `README.md` | 静的確認済み |
+| browser boundary | `scripts/e2e-chrome.mjs` | 2026-07-21 通常版Chrome 150で実行確認済み |
 
 ## 検出した検証command
 
-- manifestから標準command未検出
+- `npm test`
+- `npm run validate`
+- `npm run build`
+- `npm run e2e`
+
+`npm run e2e` はCDP pipeでunpacked拡張を読み込み、fresh一時プロファイル上でLanguageDetectorと言語パックをユーザー操作付きで準備する。2026-07-21の通常版Chrome 150実行では、LanguageDetectorの`downloadable`→`available`（進捗0→100%）、content script注入、英語判定、`en→ja`実訳文表示を確認した。
 
 ## 設定契約（名前のみ）
 
