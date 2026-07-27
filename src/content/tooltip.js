@@ -100,11 +100,12 @@ const QTTooltip = (() => {
   let lastRect = null;
 
   /** 選択範囲 rect の近くに「翻訳中…」状態で表示する */
-  function show(rect, sourceLanguage) {
+  function show(rect, sourceLanguage, targetLanguage = "ja") {
     ensure();
     lastRect = rect;
-    const label = LANG_LABELS[sourceLanguage] || sourceLanguage || "";
-    badgeEl.textContent = label ? `${label} → 日本語` : "";
+    const sourceLabel = LANG_LABELS[sourceLanguage] || sourceLanguage || "";
+    const targetLabel = LANG_LABELS[targetLanguage] || targetLanguage || "";
+    badgeEl.textContent = sourceLabel && targetLabel ? `${sourceLabel} → ${targetLabel}` : "";
     bodyEl.textContent = "…";
     bodyEl.classList.add("pending");
     position(rect);

@@ -4,11 +4,16 @@
 "use strict";
 
 const PACK_PAIRS = [
-  { source: "en", label: "英語 → 日本語" },
-  { source: "zh", label: "中国語(簡体) → 日本語" },
-  { source: "zh-Hant", label: "中国語(繁体) → 日本語" },
-  { source: "ko", label: "韓国語 → 日本語" },
+  { source: "en", label: "英語" },
+  { source: "zh", label: "中国語(簡体)" },
+  { source: "zh-Hant", label: "中国語(繁体)" },
+  { source: "ko", label: "韓国語" },
 ];
+
+const TARGET_LABELS = {
+  ja: "日本語",
+  en: "英語",
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -60,15 +65,67 @@ const STATE_LABELS = {
   unavailable: "この環境では未対応",
 };
 
+async function renderDetectorPack(container) {
+  const row = document.createElement("div");
+  row.className = "pack";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = "言語判定モデル";
+  const state = document.createElement("span");
+  state.className = "state";
+  const button = document.createElement("button");
+  button.textContent = "ダウンロード";
+  const bar = document.createElement("progress");
+  bar.max = 1;
+  bar.value = 0;
+  bar.hidden = true;
+
+  row.append(name, state, button, bar);
+  container.appendChild(row);
+
+  let availability = "unavailable";
+  try {
+    availability = await LanguageDetector.availability();
+  } catch {
+    /* unsupported */
+  }
+  state.textContent = STATE_LABELS[availability] || availability;
+  button.hidden = availability !== "downloadable" && availability !== "downloading";
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    bar.hidden = false;
+    state.textContent = STATE_LABELS.downloading;
+    try {
+      await LanguageDetector.create({
+        monitor(m) {
+          m.addEventListener("downloadprogress", (e) => {
+            bar.value = e.loaded;
+          });
+        },
+      });
+      state.textContent = STATE_LABELS.available;
+      button.hidden = true;
+    } catch (err) {
+      state.textContent = `失敗: ${err.message || err}`;
+      button.disabled = false;
+    } finally {
+      bar.hidden = true;
+    }
+  });
+}
+
 async function renderPacks() {
   const container = $("packs");
   container.textContent = "";
 
-  if (!("Translator" in self)) {
+  if (!("Translator" in self) || !("LanguageDetector" in self)) {
     container.textContent =
-      "⚠️ Translator API が利用できません。Chrome 138 以降のデスクトップ版が必要です。";
+      "⚠️ Translator / Language Detector API が利用できません。Chrome 138 以降のデスクトップ版が必要です。";
     return;
   }
+
+  await renderDetectorPack(container);
 
   const target = $("targetLang").value || "ja";
   for (const pair of PACK_PAIRS) {
@@ -78,7 +135,7 @@ async function renderPacks() {
     row.className = "pack";
     const name = document.createElement("span");
     name.className = "name";
-    name.textContent = pair.label;
+    name.textContent = `${pair.label} → ${TARGET_LABELS[target] || target}`;
     const state = document.createElement("span");
     state.className = "state";
     const button = document.createElement("button");

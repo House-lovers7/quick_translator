@@ -34,9 +34,16 @@ const QTEngine = (() => {
   const CJK_RE = /[一-鿿]/;
   const LATIN_RE = /[a-zA-Z]/;
 
-  function getDetector() {
+  function getDetector(onProgress) {
     if (!detectorPromise) {
-      detectorPromise = LanguageDetector.create().catch((err) => {
+      detectorPromise = LanguageDetector.create({
+        monitor(m) {
+          m.addEventListener("downloadprogress", (e) => {
+            log(`language detector: ${Math.round(e.loaded * 100)}%`);
+            if (onProgress) onProgress(e.loaded);
+          });
+        },
+      }).catch((err) => {
         detectorPromise = null;
         throw err;
       });
@@ -48,10 +55,18 @@ const QTEngine = (() => {
    * 選択テキストのソース言語を判定する。
    * @returns {Promise<string|null>} BCP47コード。判定不能なら null
    */
-  async function detectLanguage(text) {
+  async function detectLanguage(text, onDownloadProgress) {
     if (KANA_RE.test(text)) return "ja";
     try {
-      const detector = await getDetector();
+      const state = await LanguageDetector.availability();
+      if ((state === "downloadable" || state === "downloading") && onDownloadProgress) {
+        onDownloadProgress(0);
+      }
+    } catch {
+      /* availability を取得できなくても create() とフォールバックを試す */
+    }
+    try {
+      const detector = await getDetector(onDownloadProgress);
       const results = await detector.detect(text);
       const top = results && results[0];
       if (top && top.confidence >= 0.4) return top.detectedLanguage;
@@ -99,7 +114,12 @@ const QTEngine = (() => {
   function prewarm(targetLanguage) {
     if (!supported()) return;
     const warm = async () => {
-      getDetector().catch(() => {});
+      try {
+        const detectorState = await LanguageDetector.availability();
+        if (detectorState === "available") getDetector().catch(() => {});
+      } catch {
+        /* 言語判定モデルは次のユーザー操作時に再試行する */
+      }
       for (const src of PREWARM_SOURCES) {
         if (src === targetLanguage) continue;
         try {

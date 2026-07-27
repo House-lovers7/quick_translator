@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Quick Translator: 選択した瞬間ローカル翻訳",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "テキストを選択した瞬間、日本語訳をその場に表示。Chrome内蔵AIによる完全ローカル翻訳で、選択テキストは一切外部に送信されません。無料・オフライン対応。",
   "minimum_chrome_version": "138",
   "permissions": ["storage"],

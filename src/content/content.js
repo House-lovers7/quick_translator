@@ -18,6 +18,11 @@
   let currentToken = { cancelled: true }; // 走行中の翻訳を無効化するトークン
   let unsupportedWarned = false;
 
+  function normalizeDisabledSites(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter((site) => typeof site === "string" && site.length > 0);
+  }
+
   // ---- 設定 -----------------------------------------------------------
 
   function siteDisabled() {
@@ -25,12 +30,17 @@
     return settings.disabledSites.some((s) => h === s || h.endsWith("." + s));
   }
 
+  function cancelAndHide() {
+    cancel();
+    QTTooltip.hide();
+  }
+
   async function loadSettings() {
     try {
       const stored = await chrome.storage.sync.get(["enabled", "targetLang", "disabledSites"]);
       if (typeof stored.enabled === "boolean") settings.enabled = stored.enabled;
       if (typeof stored.targetLang === "string") settings.targetLang = stored.targetLang;
-      if (Array.isArray(stored.disabledSites)) settings.disabledSites = stored.disabledSites;
+      settings.disabledSites = normalizeDisabledSites(stored.disabledSites);
     } catch {
       /* storage 不可の文脈ではデフォルトで動く */
     }
@@ -38,10 +48,23 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync") return;
-    if (changes.enabled) settings.enabled = changes.enabled.newValue;
-    if (changes.targetLang) settings.targetLang = changes.targetLang.newValue;
-    if (changes.disabledSites) settings.disabledSites = changes.disabledSites.newValue;
-    if (!settings.enabled) QTTooltip.hide();
+    let shouldPrewarm = false;
+    if (changes.enabled && typeof changes.enabled.newValue === "boolean") {
+      settings.enabled = changes.enabled.newValue;
+      shouldPrewarm = settings.enabled;
+    }
+    if (changes.targetLang && typeof changes.targetLang.newValue === "string") {
+      settings.targetLang = changes.targetLang.newValue;
+      cancelAndHide();
+      shouldPrewarm = true;
+    }
+    if (changes.disabledSites) {
+      settings.disabledSites = normalizeDisabledSites(changes.disabledSites.newValue);
+      if (siteDisabled()) cancelAndHide();
+      else shouldPrewarm = true;
+    }
+    if (!settings.enabled) cancelAndHide();
+    else if (shouldPrewarm && !siteDisabled()) QTEngine.prewarm(settings.targetLang);
   });
 
   // ---- 選択処理 ---------------------------------------------------------
@@ -56,7 +79,10 @@
   }
 
   async function handleSelection() {
-    if (!settings.enabled || siteDisabled()) return;
+    if (!settings.enabled || siteDisabled()) {
+      cancelAndHide();
+      return;
+    }
 
     const selection = window.getSelection();
     const text = selection ? selection.toString().trim() : "";
@@ -66,8 +92,14 @@
       QTTooltip.hide();
       return;
     }
-    if (text.length > MAX_TEXT_LEN) return; // ページ全選択などは対象外
-    if (isEditableContext(selection)) return; // 入力欄での選択は邪魔しない
+    if (text.length > MAX_TEXT_LEN) {
+      cancelAndHide();
+      return; // ページ全選択などは対象外
+    }
+    if (isEditableContext(selection)) {
+      cancelAndHide();
+      return; // 入力欄での選択は邪魔しない
+    }
 
     if (!QTEngine.supported()) {
       if (!unsupportedWarned) {
@@ -77,6 +109,7 @@
             "Chrome 138以降のデスクトップ版が必要です。"
         );
       }
+      cancelAndHide();
       return;
     }
 
@@ -87,15 +120,33 @@
     const token = { cancelled: false };
     currentToken = token;
 
-    const sourceLanguage = await QTEngine.detectLanguage(text);
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      cancelAndHide();
+      return;
+    }
+
+    let detectorProgressVisible = false;
+    const sourceLanguage = await QTEngine.detectLanguage(text, (loaded) => {
+      if (token.cancelled) return;
+      if (!detectorProgressVisible) {
+        detectorProgressVisible = true;
+        QTTooltip.show(rect, null, settings.targetLang);
+      }
+      QTTooltip.status(`言語判定モデルをダウンロード中… ${Math.round(loaded * 100)}%`);
+    });
     if (token.cancelled) return;
     // 翻訳先と同じ言語（=読める言語）なら出さない
-    if (!sourceLanguage || sourceLanguage === settings.targetLang) return;
-    if (sourceLanguage.startsWith(settings.targetLang + "-")) return;
+    if (!sourceLanguage || sourceLanguage === settings.targetLang) {
+      cancelAndHide();
+      return;
+    }
+    if (sourceLanguage.startsWith(settings.targetLang + "-")) {
+      cancelAndHide();
+      return;
+    }
 
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) return;
-    QTTooltip.show(rect, sourceLanguage);
+    QTTooltip.show(rect, sourceLanguage, settings.targetLang);
 
     let shown = false;
     try {

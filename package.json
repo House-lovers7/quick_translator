@@ -1,0 +1,12 @@
+{
+  "name": "quick-translator",
+  "version": "1.0.1",
+  "private": true,
+  "scripts": {
+    "build": "npm run validate && node scripts/build.mjs",
+    "e2e": "node scripts/e2e-chrome.mjs",
+    "e2e:headful": "node scripts/e2e-chrome.mjs --headful",
+    "test": "node --test",
+    "validate": "node scripts/validate.mjs && npm test"
+  }
+}
